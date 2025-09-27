@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 视频脚本生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .slider:hover {
+            opacity: 1;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e74c3c;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 600;
+            color: #e74c3c;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .generate-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-container {
+            background: #d5f4e6;
+            border: 2px solid #27ae60;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #27ae60;
+            margin-bottom: 15px;
+        }
+
+        .script-content {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #27ae60;
+            white-space: pre-wrap;
+            line-height: 1.8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 视频脚本生成器</h1>
+            <p>输入主题，一键生成生动有趣的短视频脚本</p>
+        </div>
+
+        <div class="card">
+            <form id="scriptForm">
+                <div class="form-group">
+                    <label for="topic"><span class="emoji">💡</span>请输入视频主题</label>
+                    <input type="text" id="topic" placeholder="例如：减肥小妙招、手机摄影技巧、职场穿搭" required>
+                </div>
+
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    <span class="emoji">✨</span>生成生动有趣的脚本
+                </button>
+            </form>
+        </div>
+
+        <div id="resultContainer" style="display: none;">
+            <div class="card result-container">
+                <div class="result-title">🔥 标题：<span id="generatedTitle"></span></div>
+                <div class="result-title">📝 视频脚本：</div>
+                <div class="script-content" id="generatedScript"></div>
+            </div>
+        </div>
+
+        <div id="loadingContainer" class="card loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>脚本生成中，请稍候...</p>
+        </div>
+    </div>
+
+    <script>
+        // 表单提交处理
+        document.getElementById('scriptForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateScript();
+        });
+
+        function generateScript() {
+            const topic = document.getElementById('topic').value;
+
+            // 显示加载状态
+            document.getElementById('loadingContainer').style.display = 'block';
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('generateBtn').disabled = true;
+
+            // 模拟API调用延迟
+            setTimeout(() => {
+                const result = generateViralScript(topic);
+                displayResult(result);
+            }, 1500);
+        }
+
+        function generateViralScript(topic) {
+            // 基于2025年爆款脚本模板生成
+            const hooks = [
+                `为什么99%的人都不知道${topic}的真相？`,
+                `老师傅30年经验：${topic}原来这样做才对！`,
+                `震惊！${topic}竟然还能这样用？`,
+                `别再被骗了！${topic}的正确方法在这里`,
+                `3分钟学会${topic}，连专家都惊呆了！`
+            ];
+
+            const scriptStructures = [
+                {
+                    hook: `为什么${topic}这么火？看完你就明白了！`,
+                    content: `【开场】（快节奏剪辑）你是不是也想知道${topic}的秘密？
+
+【痛点】很多人都在做${topic}，但是90%的人都做错了！
+
+【解决方案】今天我就来告诉你正确的方法：
+第一步：先观察现状，找到问题所在
+第二步：用这个小技巧，效果立竿见影
+第三步：坚持这样做，你会发现神奇的变化
+
+【验证】我自己试了一个月，效果真的太惊喜了！
+
+【结尾】学会了记得点赞收藏，下期教你更高级的技巧！`
+                },
+                {
+                    hook: `${topic}的3个误区，90%的人都中招了！`,
+                    content: `【反转开场】大家好，今天要揭露${topic}的三个致命误区！
+
+【误区一】很多人以为这样做就对了，其实大错特错！
+【误区二】网上流传的这个方法，其实是最坑人的！
+【误区三】专家都不会告诉你的真相，今天我来说！
+
+【正确方法】真正有效的方法是这样的：
+- 首先要明确目标
+- 然后制定具体计划
+- 最后持续优化改进
+
+【案例验证】我朋友就是用这个方法，一个月就看到了明显效果！
+
+【行动指南】想要成功，就从今天开始改变吧！记得关注我，每天分享干货！`
+                },
+                {
+                    hook: `${topic}新手必看！老手都在用的秘密方法`,
+                    content: `【身份代入】如果你是${topic}新手，这个视频一定要看完！
+
+【痛点放大】是不是经常遇到这些问题：
+- 不知道从哪里开始
+- 尝试了很多方法都没用
+- 看着别人成功自己却一团糟
+
+【解决方案】别急，今天分享3个实用技巧：
+
+技巧1：从最简单的开始练习
+技巧2：每天坚持15分钟就够了
+技巧3：找到适合自己的节奏
+
+【实操演示】（展示具体操作过程）
+
+【效果对比】看，是不是立马就不一样了？
+
+【福利】想要完整版教程的，评论区扣1，我私信发给你！`
+                }
+            ];
+
+            const selectedStructure = scriptStructures[Math.floor(Math.random() * scriptStructures.length)];
+
+            return {
+                title: selectedStructure.hook,
+                script: selectedStructure.content
+            };
+        }
+
+        function displayResult(result) {
+            document.getElementById('loadingContainer').style.display = 'none';
+            document.getElementById('resultContainer').style.display = 'block';
+            document.getElementById('generatedTitle').textContent = result.title;
+            document.getElementById('generatedScript').textContent = result.script;
+            document.getElementById('generateBtn').disabled = false;
+        }
+    </script>
+</body>
+</html>
